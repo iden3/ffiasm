@@ -1,3 +1,6 @@
+#ifndef FFIASM_F12FIELD_HPP
+#define FFIASM_F12FIELD_HPP
+
 #include <string>
 
 template <typename BaseField>
@@ -50,3 +53,5 @@ public:
 };
 
 #include "f12field.cpp"
+
+#endif // FFIASM_F12FIELD_HPP

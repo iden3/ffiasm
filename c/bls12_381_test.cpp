@@ -4,6 +4,9 @@
 
 #include "gtest/gtest.h"
 #include "bls12_381.hpp"
+// Both engines must be usable in one translation unit (a prover that
+// dispatches on the zkey's curve includes both).
+#include "alt_bn128.hpp"
 #include "fft.hpp"
 
 using namespace Bls12381;
@@ -185,25 +188,36 @@ TEST(bls12_381, g2_multiExpMSM_fullScalars) {
 // the same roots of unity. Reference: ffjavascript Fr.w[10].
 TEST(bls12_381, fftRootMatchesFfjavascript) {
     FFT<Engine::Fr> fft(1 << 10);
-    FrElement w;
+    Bls12381::FrElement w;
     Fr.fromString(w, "21328829733576761151404230261968752855781179864716879432436835449516750606329");
     ASSERT_TRUE(Fr.eq(fft.root(10, 1), w));
 }
 
 TEST(bls12_381, fftRoundTrip) {
     const int n = 1 << 10;
-    std::vector<FrElement> a(n);
+    std::vector<Bls12381::FrElement> a(n);
     for (int i = 0; i < n; i++) Fr.fromUI(a[i], i + 1);
 
     FFT<Engine::Fr> fft(n);
     fft.fft(a.data(), n);
     fft.ifft(a.data(), n);
 
-    FrElement aux;
+    Bls12381::FrElement aux;
     for (int i = 0; i < n; i++) {
         Fr.fromUI(aux, i + 1);
         ASSERT_TRUE(Fr.eq(a[i], aux));
     }
+}
+
+// Provers cast zkey sections straight to these types, so their sizes must
+// match the zkey's n8q / n8r for each curve.
+TEST(bls12_381, elementSizesMatchZkeyLayout) {
+    ASSERT_EQ(sizeof(Bls12381::F1Element), 48u);
+    ASSERT_EQ(sizeof(Bls12381::FrElement), 32u);
+    ASSERT_EQ(sizeof(Bls12381::G1PointAffine), 96u);
+    ASSERT_EQ(sizeof(Bls12381::G2PointAffine), 192u);
+    ASSERT_EQ(sizeof(AltBn128::F1Element), 32u);
+    ASSERT_EQ(sizeof(AltBn128::G1PointAffine), 64u);
 }
 
 TEST(bls12_381, engineMatchesGlobals) {

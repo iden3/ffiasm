@@ -1,3 +1,6 @@
+#ifndef FFIASM_F2FIELD_HPP
+#define FFIASM_F2FIELD_HPP
+
 #include <string>
 
 template <typename BaseField>
@@ -58,3 +61,5 @@ public:
 };
 
 #include "f2field.cpp"
+
+#endif // FFIASM_F2FIELD_HPP
