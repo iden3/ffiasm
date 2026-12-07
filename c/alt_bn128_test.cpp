@@ -92,6 +92,29 @@ TEST(altBn128, f12_inv) {
     ASSERT_TRUE(F12.isOne(b));
 }
 
+// The Frobenius maps use precomputed powers of xi = 9 + u; they must equal
+// raising to p and p^2.
+TEST(altBn128, f12_frobeniusIsPowP) {
+    F12Element a;
+    F12.fromString(a, "(((1234567,7654321),(2345678,8765432),(3456789,9876543)),"
+                       "((4567890,1098765),(5678901,2109876),(6789012,3210987)))");
+
+    mpz_t p;
+    mpz_init_set_str(p, "21888242871839275222246405745257275088696311157297823662689037894645226208583", 10);
+    uint8_t pBytes[32] = {0};
+    mpz_export((void *)pBytes, NULL, -1, 1, -1, 0, p);
+    mpz_clear(p);
+
+    F12Element frob, pow, twice, p2;
+    F12.Frobenius(frob, a);
+    F12.exp(pow, a, pBytes, sizeof(pBytes));
+    ASSERT_TRUE(F12.eq(frob, pow));
+
+    F12.Frobenius(twice, frob);
+    F12.FrobeniusP2(p2, a);
+    ASSERT_TRUE(F12.eq(p2, twice));
+}
+
 TEST(altBn128, g1_PlusZero) {
     G1Point p1;
 
