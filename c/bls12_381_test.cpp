@@ -211,6 +211,106 @@ TEST(bls12_381, fftRoundTrip) {
 
 // Provers cast zkey sections straight to these types, so their sizes must
 // match the zkey's n8q / n8r for each curve.
+const char *P_STR =
+    "4002409555221667393417789825735904156556882819939007885332058136124031650490837864442687629129015664037894272559787";
+
+// A decimal number as little-endian bytes, as F12Field::exp takes exponents.
+std::vector<uint8_t> bytesLE(const char *dec) {
+    mpz_t e;
+    mpz_init_set_str(e, dec, 10);
+    size_t count = 0;
+    std::vector<uint8_t> out((mpz_sizeinbase(e, 2) + 7) / 8, 0);
+    mpz_export((void *)out.data(), &count, -1, 1, -1, 0, e);
+    mpz_clear(e);
+    return out;
+}
+
+// Arbitrary elements with every coefficient set, so no Frobenius constant
+// can drop out of a check.
+const char *F6_A = "((1234567,7654321),(2345678,8765432),(3456789,9876543))";
+const char *F12_A =
+    "(((1234567,7654321),(2345678,8765432),(3456789,9876543)),"
+    "((4567890,1098765),(5678901,2109876),(6789012,3210987)))";
+
+TEST(bls12_381, f6_vCubedIsXi) {
+    F6Element v, v3, xi;
+    F6.fromString(v, "((0,0),(1,0),(0,0))");
+    F6.mul(v3, v, v);
+    F6.mul(v3, v3, v);
+    F6.fromString(xi, "((0,0),(0,0),(1,1))");    // xi = 1 + u
+    ASSERT_TRUE(F6.eq(v3, xi));
+}
+
+TEST(bls12_381, f6_mulInv) {
+    F6Element a, inv, prod;
+    F6.fromString(a, F6_A);
+    F6.inv(inv, a);
+    F6.mul(prod, a, inv);
+    ASSERT_TRUE(F6.isOne(prod));
+}
+
+TEST(bls12_381, f6_squareIsMul) {
+    F6Element a, sq, prod;
+    F6.fromString(a, F6_A);
+    F6.square(sq, a);
+    F6.mul(prod, a, a);
+    ASSERT_TRUE(F6.eq(sq, prod));
+}
+
+TEST(bls12_381, f12_wSquaredIsV) {
+    F12Element w, w2, v;
+    F12.fromString(w, "(((0,0),(0,0),(1,0)),((0,0),(0,0),(0,0)))");
+    F12.mul(w2, w, w);
+    F12.fromString(v, "(((0,0),(0,0),(0,0)),((0,0),(1,0),(0,0)))");
+    ASSERT_TRUE(F12.eq(w2, v));
+}
+
+TEST(bls12_381, f12_mulInv) {
+    F12Element a, inv, prod;
+    F12.fromString(a, F12_A);
+    F12.inv(inv, a);
+    F12.mul(prod, a, inv);
+    ASSERT_TRUE(F12.isOne(prod));
+}
+
+TEST(bls12_381, f12_squareIsMul) {
+    F12Element a, sq, prod;
+    F12.fromString(a, F12_A);
+    F12.square(sq, a);
+    F12.mul(prod, a, a);
+    ASSERT_TRUE(F12.eq(sq, prod));
+}
+
+// The Frobenius maps use precomputed powers of xi; they must equal raising
+// to p and p^2.
+TEST(bls12_381, f12_frobeniusIsPowP) {
+    F12Element a, frob, pow;
+    F12.fromString(a, F12_A);
+    std::vector<uint8_t> p = bytesLE(P_STR);
+    F12.Frobenius(frob, a);
+    F12.exp(pow, a, p.data(), p.size());
+    ASSERT_TRUE(F12.eq(frob, pow));
+}
+
+TEST(bls12_381, f12_frobeniusP2IsFrobeniusTwice) {
+    F12Element a, once, twice, p2;
+    F12.fromString(a, F12_A);
+    F12.Frobenius(once, a);
+    F12.Frobenius(twice, once);
+    F12.FrobeniusP2(p2, a);
+    ASSERT_TRUE(F12.eq(p2, twice));
+}
+
+TEST(bls12_381, engineTowerMatchesGlobals) {
+    Engine &E = Engine::engine;
+    F12Element a, b, viaEngine, viaGlobal;
+    F12.fromString(a, F12_A);
+    F12.Frobenius(b, a);
+    E.f12.mul(viaEngine, a, b);
+    F12.mul(viaGlobal, a, b);
+    ASSERT_TRUE(F12.eq(viaEngine, viaGlobal));
+}
+
 TEST(bls12_381, elementSizesMatchZkeyLayout) {
     ASSERT_EQ(sizeof(Bls12381::F1Element), 48u);
     ASSERT_EQ(sizeof(Bls12381::FrElement), 32u);
