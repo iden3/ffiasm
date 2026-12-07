@@ -1,3 +1,6 @@
+#ifndef FFIASM_EXP_HPP
+#define FFIASM_EXP_HPP
+
 #include <stdint.h>
 #include <iostream>
 
@@ -27,3 +30,5 @@ void nafMulByScalar(BaseGroup &G, BaseGroupElementOut& r, BaseGroupElementIn& ba
     delete[] naf;
 }
 
+
+#endif // FFIASM_EXP_HPP

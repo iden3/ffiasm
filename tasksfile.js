@@ -49,6 +49,19 @@ function createFieldSources() {
     } else throw("Unsupported platform");
 }
 
+function createBls12381FieldSources() {
+    sh("node ../src/buildzqfield.js -q 4002409555221667393417789825735904156556882819939007885332058136124031650490837864442687629129015664037894272559787 -n Bls12381Fq", {cwd: "build"});
+    sh("node ../src/buildzqfield.js -q 52435875175126190479447740508185965837690552500527637822603658699938581184513 -n Bls12381Fr", {cwd: "build"});
+
+    for (const f of ["bls12381fq", "bls12381fr"]) {
+        if (process.platform === "darwin") {
+            sh(`nasm -fmacho64 --prefix _ ${f}.asm`, {cwd: "build"});
+        }  else if (process.platform === "linux") {
+            sh(`nasm -felf64 ${f}.asm`, {cwd: "build"});
+        } else throw("Unsupported platform");
+    }
+}
+
 function testSplitParStr() {
     sh("g++" +
         " -Igoogletest-release-1.10.0/googletest/include"+
@@ -78,9 +91,32 @@ function testAltBn128() {
         " fr.o"+
         " googletest-release-1.10.0/libgtest.a"+
         " -o altbn128_test" +
+        " -DUSE_ASM -DARCH_X86_64 -DUSE_OPENMP" +
         " -fmax-errors=5 -pthread -std=c++11 -fopenmp -lgmp -g", {cwd: "build", nopipe: true}
     );
     sh("./altbn128_test", {cwd: "build", nopipe: true});
+}
+
+function testBls12381() {
+    sh("g++" +
+        " -Igoogletest-release-1.10.0/googletest/include"+
+        " -I."+
+        " -I../c"+
+        " ../c/naf.cpp"+
+        " ../c/splitparstr.cpp"+
+        " ../c/bls12_381.cpp"+
+        " ../c/bls12_381_test.cpp"+
+        " ../c/misc.cpp"+
+        " bls12381fq.cpp"+
+        " bls12381fq.o"+
+        " bls12381fr.cpp"+
+        " bls12381fr.o"+
+        " googletest-release-1.10.0/libgtest.a"+
+        " -o bls12_381_test" +
+        " -DUSE_ASM -DARCH_X86_64 -DUSE_OPENMP" +
+        " -fmax-errors=5 -pthread -std=c++11 -fopenmp -lgmp -O2", {cwd: "build", nopipe: true}
+    );
+    sh("./bls12_381_test", {cwd: "build", nopipe: true});
 }
 
 
@@ -131,8 +167,10 @@ cli({
     downloadGoogleTest,
     compileGoogleTest,
     createFieldSources,
+    createBls12381FieldSources,
     testSplitParStr,
     testAltBn128,
+    testBls12381,
     benchMultiExpG1,
     benchMultiExpG2,
 });
