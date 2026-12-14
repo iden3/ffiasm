@@ -3,14 +3,16 @@
 #include <sstream>
 
 template <typename BaseField>
-F12Field<BaseField>::F12Field() {
-    initField();
-    F.F.fromString(xiToPMinus1Over6,
-                   "8376118865763821496583973867626364092589906065868298776909617916018768340080,"
-                   "16469823323077808223889137241176536799009286646108169935659301613961712198316");
+F12Field<BaseField>::F12Field()
+ : F12Field(F12FieldParams::bn254()) {
+}
 
-    F.F.F.fromString(xiToPSquaredMinus1Over6,
-                  "21888242871839275220042445260109153167277707414472061641714758635765020556617");
+template <typename BaseField>
+F12Field<BaseField>::F12Field(const F12FieldParams &params)
+ : F(params.f6) {
+    initField();
+    F.F.fromString(xiToPMinus1Over6, params.xiToPMinus1Over6);
+    F.F.F.fromString(xiToPSquaredMinus1Over6, params.xiToPSquaredMinus1Over6);
 }
 
 template <typename BaseField>

@@ -4,22 +4,42 @@
 
 template <typename BaseField>
 F6Field<BaseField>::F6Field()
- : F("-1") {
+ : F6Field(F6FieldParams::bn254()) {
+}
+
+template <typename BaseField>
+F6Field<BaseField>::F6Field(const F6FieldParams &params)
+ : F("-1"), xiA(params.xiA) {
     initField();
 
-    F.fromString(xiTo2PMinus2Over3,
-                 "2581911344467009335267311115468803099551665605076196740867805258568234346338,"
-                 "19937756971775647987995932169929341994314640652964949448313374472400716661030");
+    F.fromString(xiTo2PMinus2Over3, params.xiTo2PMinus2Over3);
+    F.fromString(xiToPMinus1Over3, params.xiToPMinus1Over3);
+    F.F.fromString(xiTo2PSquaredMinus2Over3, params.xiTo2PSquaredMinus2Over3);
+    F.F.fromString(xiToPSquaredMinus1Over3, params.xiToPSquaredMinus1Over3);
+}
 
-    F.fromString(xiToPMinus1Over3,
-                 "21575463638280843010398324269430826099269044274347216827212613867836435027261,"
-                 "10307601595873709700152284273816112264069230130616436755625194854815875713954");
+// r = a * xi with xi = xiA + u, u^2 = -1:
+// (a0 + a1 u)(xiA + u) = (xiA a0 - a1) + (a0 + xiA a1) u.
+// xiA * a is computed by doubling and adding, which for BN254's xiA = 9 is
+// the same three doublings and one addition F2Field::mulXi does.
+template <typename BaseField>
+void F6Field<BaseField>::mulXi(typename BaseField::Element &r, typename BaseField::Element &a) {
+    typename BaseField::Element t;
 
-    F.F.fromString(xiTo2PSquaredMinus2Over3,
-                 "2203960485148121921418603742825762020974279258880205651966");
+    F.copy(t, a);
+    int top = 31;
+    while (top > 0 && !((xiA >> top) & 1)) top--;
+    for (int bit = top - 1; bit >= 0; bit--) {
+        F.dbl(t, t);
+        if ((xiA >> bit) & 1) {
+            F.add(t, t, a);
+        }
+    }
 
-    F.F.fromString(xiToPSquaredMinus1Over3,
-                 "21888242871839275220042445260109153167277707414472061641714758635765020556616");
+    F.F.add(t.b, t.b, a.a);
+    F.F.sub(t.a, t.a, a.b);
+
+    F.copy(r, t);
 }
 
 template <typename BaseField>
@@ -100,7 +120,7 @@ void F6Field<BaseField>::mul(Element &r, Element &a, Element &b) {
 
     F.sub(tz, tz, v1);
     F.sub(tz, tz, v2);
-    F.mulXi(tz, tz);
+    mulXi(tz, tz);
     F.add(tz, tz, v0);
 
     F.add(t0, a.y, a.z);
@@ -108,7 +128,7 @@ void F6Field<BaseField>::mul(Element &r, Element &a, Element &b) {
     F.mul(ty, t0, t1);
     F.sub(ty, ty, v0);
     F.sub(ty, ty, v1);
-    F.mulXi(t0, v2);
+    mulXi(t0, v2);
     F.add(ty, ty, t0);
 
     F.add(t0, a.x, a.z);
@@ -135,7 +155,7 @@ void F6Field<BaseField>::mulTau(Element &r, Element &a) {
 
     typename BaseField::Element tz, ty;
 
-    F.mulXi(tz, a.x);
+    mulXi(tz, a.x);
     F.copy(ty, a.y);
     F.copy(r.y, a.z);
     F.copy(r.x, ty);
@@ -161,14 +181,14 @@ void F6Field<BaseField>::square(Element &r, Element &a) {
     F.square(c0, c0);
     F.sub(c0, c0, v1);
     F.sub(c0, c0, v2);
-    F.mulXi(c0, c0);
+    mulXi(c0, c0);
     F.add(c0, c0, v0);
 
     F.add(c1, a.y, a.z);
     F.square(c1, c1);
     F.sub(c1, c1, v0);
     F.sub(c1, c1, v1);
-    F.mulXi(xiV2, v2);
+    mulXi(xiV2, v2);
     F.add(c1, c1, xiV2);
 
     F.add(c2, a.x, a.z);
@@ -212,11 +232,11 @@ void F6Field<BaseField>::inv(Element &r, Element &a) {
 
     F.square(A, a.z);
     F.mul(t1, a.x, a.y);
-    F.mulXi(t1, t1);
+    mulXi(t1, t1);
     F.sub(A, A, t1);
 
     F.square(B, a.x);
-    F.mulXi(B, B);
+    mulXi(B, B);
     F.mul(t1, a.y, a.z);
     F.sub(B, B, t1);
 
@@ -225,11 +245,11 @@ void F6Field<BaseField>::inv(Element &r, Element &a) {
     F.sub(C_, C_, t1);
 
     F.mul(F_, C_, a.y);
-    F.mulXi(F_, F_);
+    mulXi(F_, F_);
     F.mul(t1, A, a.z);
     F.add(F_, F_, t1);
     F.mul(t1, B, a.x);
-    F.mulXi(t1, t1);
+    mulXi(t1, t1);
     F.add(F_, F_, t1);
 
     F.inv(F_, F_);

@@ -1,3 +1,6 @@
+#ifndef FFIASM_SCALAR_HPP
+#define FFIASM_SCALAR_HPP
+
 #include <stdint.h>
 
 class Scalar {
@@ -11,3 +14,5 @@ public:
 
 
 };
+
+#endif // FFIASM_SCALAR_HPP

@@ -1,3 +1,6 @@
+#ifndef FFIASM_CURVE_HPP
+#define FFIASM_CURVE_HPP
+
 #include <string>
 
 #include "exp.hpp"
@@ -143,3 +146,5 @@ public:
 
 
 #include "curve.cpp"
+
+#endif // FFIASM_CURVE_HPP
