@@ -1,6 +1,6 @@
 {
   "name": "ffiasm",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Intel assembly finite field library builder",
   "main": "index.js",
   "scripts": {
