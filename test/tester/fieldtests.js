@@ -1,8 +1,6 @@
 const tester = require("./buildzqfieldtester.js");
 
-const ZqField = require("ffjavascript").ZqField;
-
-const bigInt = require("big-integer");
+const { ZqField, Scalar } = require("ffjavascript");
 
 module.exports = fieldTests;
 
@@ -122,10 +120,10 @@ function buildTestVector2(p, op) {
 
     for (let i=0; i<nums.length; i++) {
         for (let j=0; j<nums.length; j++) {
-            if ((excludeZero)&&(nums[j][0].isZero())) continue;
+            if ((excludeZero)&&(nums[j][0] == 0n)) continue;
             tv.push([
                 [nums[i][1], nums[j][1], op],
-                F[op](nums[i][0], nums[j][0])
+                toElement(F[op](nums[i][0], nums[j][0]))
             ]);
         }
     }
@@ -141,39 +139,46 @@ function buildTestVector1(p, op) {
     const excludeZero = ["inv"].indexOf(op) >= 0;
 
     for (let i=0; i<nums.length; i++) {
-        if ((excludeZero)&&(nums[i][0].isZero())) continue;
+        if ((excludeZero)&&(nums[i][0] == 0n)) continue;
         tv.push([
             [nums[i][1], op],
-            F[op](nums[i][0])
+            toElement(F[op](nums[i][0]))
         ]);
     }
 
     return tv;
 }
 
+// The comparisons of ZqField return a boolean. The generated code returns the element 1 or 0.
+function toElement(v) {
+    if (typeof v == "boolean") return v ? 1n : 0n;
+    return BigInt(v);
+}
+
 function getCriticalNumbers(p, lim) {
     const numbers = [];
+    const bitLength = Scalar.bitLength(p);
 
-    addFrontier(0);
-    addFrontier(bigInt(32));
-    addFrontier(bigInt(64));
-    addFrontier(bigInt(p.bitLength()));
-    addFrontier(bigInt.one.shiftLeft(31));
-    addFrontier(p.minus(bigInt.one.shiftLeft(31)));
-    addFrontier(bigInt.one.shiftLeft(32));
-    addFrontier(p.minus(bigInt.one.shiftLeft(32)));
-    addFrontier(bigInt.one.shiftLeft(63));
-    addFrontier(p.minus(bigInt.one.shiftLeft(63)));
-    addFrontier(bigInt.one.shiftLeft(64));
-    addFrontier(p.minus(bigInt.one.shiftLeft(64)));
-    addFrontier(bigInt.one.shiftLeft(p.bitLength()-1));
-    addFrontier(p.shiftRight(1));
+    addFrontier(0n);
+    addFrontier(32n);
+    addFrontier(64n);
+    addFrontier(BigInt(bitLength));
+    addFrontier(1n << 31n);
+    addFrontier(p - (1n << 31n));
+    addFrontier(1n << 32n);
+    addFrontier(p - (1n << 32n));
+    addFrontier(1n << 63n);
+    addFrontier(p - (1n << 63n));
+    addFrontier(1n << 64n);
+    addFrontier(p - (1n << 64n));
+    addFrontier(1n << BigInt(bitLength-1));
+    addFrontier(p >> 1n);
 
     function addFrontier(f) {
         for (let i=-lim; i<=lim; i++) {
-            let n = bigInt(f).add(bigInt(i));
-            n = n.mod(p);
-            if (n.isNegative()) n = p.add(n);
+            let n = f + BigInt(i);
+            n = n % p;
+            if (n < 0n) n = p + n;
             addNumber(n);
         }
     }
@@ -181,11 +186,11 @@ function getCriticalNumbers(p, lim) {
     return numbers;
 
     function addNumber(n) {
-        if (n.lt(bigInt("80000000", 16)) ) {
+        if (n < 0x80000000n) {
             addShortPositive(n);
             addShortMontgomeryPositive(n);
         }
-        if (n.geq(p.minus(bigInt("80000000", 16))) ) {
+        if (n >= p - 0x80000000n) {
             addShortNegative(n);
             addShortMontgomeryNegative(n);
         }
@@ -197,25 +202,25 @@ function getCriticalNumbers(p, lim) {
         }
 
         function addShortMontgomeryPositive(a) {
-            let S = "0x" + bigInt("40", 16).shiftLeft(56).add(a).toString(16);
+            let S = "0x" + ((0x40n << 56n) + a).toString(16);
             S = S + "," + getLongString(toMontgomery(a));
             numbers.push([a, S]);
         }
 
         function addShortNegative(a) {
-            const b = bigInt("80000000", 16 ).add(a.minus(  p.minus(bigInt("80000000", 16 ))));
+            const b = 0x80000000n + (a - (p - 0x80000000n));
             numbers.push([a, "0x"+b.toString(16)]);
         }
 
         function addShortMontgomeryNegative(a) {
-            const b = bigInt("80000000", 16 ).add(a.minus(  p.minus(bigInt("80000000", 16 ))));
-            let S = "0x" + bigInt("40", 16).shiftLeft(56).add(b).toString(16);
+            const b = 0x80000000n + (a - (p - 0x80000000n));
+            let S = "0x" + ((0x40n << 56n) + b).toString(16);
             S = S + "," + getLongString(toMontgomery(a));
             numbers.push([a, S]);
         }
 
         function addLongNormal(a) {
-            let S = "0x" + bigInt("80", 16).shiftLeft(56).toString(16);
+            let S = "0x" + (0x80n << 56n).toString(16);
             S = S + "," + getLongString(a);
             numbers.push([a, S]);
         }
@@ -223,31 +228,30 @@ function getCriticalNumbers(p, lim) {
 
         function addLongMontgomery(a) {
 
-            let S = "0x" + bigInt("C0", 16).shiftLeft(56).toString(16);
+            let S = "0x" + (0xC0n << 56n).toString(16);
             S = S + "," + getLongString(toMontgomery(a));
             numbers.push([a, S]);
         }
 
         function getLongString(a) {
-            if (a.isZero()) {
+            if (a == 0n) {
                 return "0x0";
             }
             let r = a;
             let S = "";
-            while (!r.isZero()) {
+            while (r != 0n) {
                 if (S!= "") S = S+",";
-                S += "0x" + r.and(bigInt("FFFFFFFFFFFFFFFF", 16)).toString(16);
-                r = r.shiftRight(64);
+                S += "0x" + (r & 0xFFFFFFFFFFFFFFFFn).toString(16);
+                r = r >> 64n;
             }
             return S;
         }
 
         function toMontgomery(a) {
-            const n64 = Math.floor((p.bitLength() - 1) / 64)+1;
-            const R = bigInt.one.shiftLeft(n64*64);
-            return a.times(R).mod(p);
+            const n64 = Math.floor((bitLength - 1) / 64)+1;
+            const R = 1n << BigInt(n64*64);
+            return (a * R) % p;
         }
 
     }
 }
-

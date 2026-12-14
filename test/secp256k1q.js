@@ -1,5 +1,3 @@
 const fieldTests = require("./tester/fieldtests.js");
 
-const bigInt = require("big-integer");
-
-fieldTests(new bigInt("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F", 16), "secp256k1q");
+fieldTests(0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn, "secp256k1q");
