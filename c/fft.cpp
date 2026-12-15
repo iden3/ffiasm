@@ -209,20 +209,18 @@ void FFT<Field>::fft(Element *a, u_int64_t n) {
     u_int64_t domainPow =log2(n);
     assert(((u_int64_t)1 << domainPow) == n);
     for (u_int32_t s=1; s<=domainPow; s++) {
-        u_int64_t m = 1 << s;
-        u_int64_t mdiv2 = m >> 1;
+        u_int64_t mdiv2 = (u_int64_t)1 << (s - 1);
 
         threadPool.parallelFor(0, (n>>1), [&] (int begin, int end, int numThread) {
             for (u_int64_t i=begin; i< end; i++) {
                 Element t;
-                Element u;
-                u_int64_t k=(i/mdiv2)*m;
-                u_int64_t j=i%mdiv2;
+                const u_int64_t j = i & (mdiv2 - 1);
+                const u_int64_t lo = ((i - j) << 1) + j;
+                const u_int64_t hi = lo + mdiv2;
 
-                f.mul(t, root(s, j), a[k+j+mdiv2]);
-                f.copy(u,a[k+j]);
-                f.add(a[k+j], t, u);
-                f.sub(a[k+j+mdiv2], u, t);
+                f.mul(t, root(s, j), a[hi]);
+                f.sub(a[hi], a[lo], t);
+                f.add(a[lo], a[lo], t);
             }
         });
     }
@@ -234,20 +232,18 @@ void FFT<Field>::fftDITRevToNat(Element *a, u_int64_t n) {
     assert(((u_int64_t)1 << domainPow) == n);
 
     for (u_int32_t s=1; s<=domainPow; s++) {
-        u_int64_t m = 1 << s;
-        u_int64_t mdiv2 = m >> 1;
+        u_int64_t mdiv2 = (u_int64_t)1 << (s - 1);
 
         threadPool.parallelFor(0, (n>>1), [&] (int begin, int end, int numThread) {
             for (u_int64_t i=begin; i< end; i++) {
                 Element t;
-                Element u;
-                u_int64_t k=(i/mdiv2)*m;
-                u_int64_t j=i%mdiv2;
+                const u_int64_t j = i & (mdiv2 - 1);
+                const u_int64_t lo = ((i - j) << 1) + j;
+                const u_int64_t hi = lo + mdiv2;
 
-                f.mul(t, root(s, j), a[k+j+mdiv2]);
-                f.copy(u,a[k+j]);
-                f.add(a[k+j], t, u);
-                f.sub(a[k+j+mdiv2], u, t);
+                f.mul(t, root(s, j), a[hi]);
+                f.sub(a[hi], a[lo], t);
+                f.add(a[lo], a[lo], t);
             }
         });
     }
@@ -262,21 +258,18 @@ void FFT<Field>::ifftDIFNatToRev(Element *a, u_int64_t n) {
     assert(((u_int64_t)1 << domainPow) == n);
 
     for (u_int32_t s=domainPow; s>=1; s--) {
-        u_int64_t m = 1 << s;
-        u_int64_t mdiv2 = m >> 1;
+        u_int64_t mdiv2 = (u_int64_t)1 << (s - 1);
 
         threadPool.parallelFor(0, (n>>1), [&] (int begin, int end, int numThread) {
             for (u_int64_t i=begin; i< end; i++) {
                 Element t;
-                Element u;
-                u_int64_t k=(i/mdiv2)*m;
-                u_int64_t j=i%mdiv2;
+                const u_int64_t j = i & (mdiv2 - 1);
+                const u_int64_t lo = ((i - j) << 1) + j;
+                const u_int64_t hi = lo + mdiv2;
 
-                f.copy(u, a[k+j]);
-                f.copy(t, a[k+j+mdiv2]);
-                f.add(a[k+j], u, t);
-                f.sub(t, u, t);
-                f.mul(a[k+j+mdiv2], t, rootInv(s, j));
+                f.sub(t, a[lo], a[hi]);
+                f.add(a[lo], a[lo], a[hi]);
+                f.mul(a[hi], t, rootInv(s, j));
             }
         });
     }
