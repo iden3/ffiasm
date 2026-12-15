@@ -28,6 +28,30 @@ TEST(altBn128, f2_simpleMul) {
     ASSERT_TRUE(F2.eq(e3, e33));
 }
 
+TEST(altBn128, f2_squareMatchesMul) {
+    // BN254's F2 has the non-residue -1, which square() handles on its own
+    // path. Every other non-residue takes the general path; check it too.
+    const char *nrs[] = {"-1", "5", "-5", "3", "1", "0"};
+    const char *elements[] = {
+        "(0,0)", "(1,0)", "(0,1)", "(2,3)",
+        "(1626275109576878988287730541908027724405348106427831594181487487855202143055,"
+        "18706364085805828895917702468512381358405767972162700276238017959231481018884)",
+        "(21888242871839275222246405745257275088696311157297823662689037894645226208582,"
+        "17245156998235704504461341147511350131061011207199931581281143511105381019978)"
+    };
+
+    for (const char *nr : nrs) {
+        F2Field<RawFq> F2nr(nr);
+        for (const char *e : elements) {
+            F2Element a, s, m;
+            F2nr.fromString(a, e);
+            F2nr.square(s, a);
+            F2nr.mul(m, a, a);
+            ASSERT_TRUE(F2nr.eq(s, m)) << "nr " << nr << ", a = " << e;
+        }
+    }
+}
+
 TEST(altBn128, f6_mulDiv) {
     F6Element a;
     F6.fromString(a, "((1,2),(3,4),(5,6))");
