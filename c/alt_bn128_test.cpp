@@ -1,5 +1,6 @@
 #include <gmp.h>
 #include <iostream>
+#include <random>
 
 #include "gtest/gtest.h"
 #include "alt_bn128.hpp"
@@ -467,6 +468,58 @@ TEST(altBn128, multiExp8MSM) {
 
     delete[] bases;
     delete[] scalars;
+}
+
+// Scalars narrower than a word: compare a multiexp with the naive sum for
+// every width below 8 bytes, including all-0xFF scalars, whose signed digits
+// carry out of the top window. Each scalar buffer is exactly n*scalarSize
+// bytes, so a read past the last scalar shows up under a sanitizer; n is odd
+// so that the last scalar starts in a partly addressable 8-byte granule, as
+// AddressSanitizer does not see an unaligned read that starts in a full one.
+template <typename MultiExp>
+void checkShortScalars(MultiExp multiExp) {
+    const uint64_t n = 1001;
+    std::mt19937_64 rng(1);
+
+    G1PointAffine *bases = new G1PointAffine[n];
+    for (uint64_t i = 0; i < n; i++) {
+        uint64_t k = rng() | 1;
+        G1Point p;
+        G1.mulByScalar(p, G1.oneAffine(), (uint8_t *)&k, sizeof(k));
+        G1.copy(bases[i], p);
+    }
+
+    for (unsigned int scalarSize = 1; scalarSize < 8; scalarSize++) {
+        for (int allOnes = 0; allOnes < 2; allOnes++) {
+            uint8_t *scalars = new uint8_t[n*scalarSize];
+            for (uint64_t i = 0; i < n*scalarSize; i++) {
+                scalars[i] = allOnes ? 0xFF : (uint8_t)rng();
+            }
+
+            G1Point ref = G1.zero();
+            for (uint64_t i = 0; i < n; i++) {
+                G1Point t;
+                G1.mulByScalar(t, bases[i], scalars + i*scalarSize, scalarSize);
+                G1.add(ref, ref, t);
+            }
+
+            G1Point r;
+            multiExp(r, bases, scalars, scalarSize, n);
+
+            ASSERT_TRUE(G1.eq(r, ref)) << "scalarSize " << scalarSize
+                                       << (allOnes ? ", all 0xFF" : ", random");
+            delete[] scalars;
+        }
+    }
+
+    delete[] bases;
+}
+
+TEST(altBn128, multiExpShortScalarsMSM) {
+    checkShortScalars([](G1Point &r, G1PointAffine *bases, uint8_t *scalars,
+                         unsigned int scalarSize, unsigned int n) {
+        G1.multiMulByScalarMSM(r, bases, scalars, scalarSize, n);
+    });
 }
 
 TEST(altBn128, fft) {
