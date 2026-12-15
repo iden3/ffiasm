@@ -1327,6 +1327,10 @@ class Gen_rawMul extends GenBase {
     }
 
     generate() {
+        // Local entry for the tail calls from Gen_rawMulBy: a branch to the
+        // global symbol would go through the PLT in a shared library.
+        this.op_label(this.makeLabel("entry"));
+
         this.pushRegs();
 
         if (this.isShort) {
@@ -1488,6 +1492,23 @@ class Gen_rawMul extends GenBase {
                 this.op("adc", np0, "xzr", "xzr");
             }
         }
+        this.op_empty();
+    }
+}
+
+// rawMSquare (b = a) and rawToMontgomery (b = R^2 mod q): set the second
+// operand of the Montgomery multiplication and tail-call rawMMul.
+class Gen_rawMulBy extends GenBase {
+    constructor(width, space, name, bSource) {
+        super(width, space, name, 3, 0);
+
+        if (bSource == "a") {
+            this.op("mov", "x2", "x1");
+        } else {
+            assert(bSource == "R2");
+            this.op("adr", "x2", this.getVarName("rawR2"));
+        }
+        this.op("b", this.getVarName("rawMMul_entry"));
         this.op_empty();
     }
 }
@@ -1667,6 +1688,8 @@ function generate(width, space, canOptimizeConsensys) {
         new Gen_rawNeg(width, space, "rawNeg"),
         new Gen_rawNegLS(width, space, "rawNegLS"),
         new Gen_rawMul(width, space, "rawMMul", canOptimizeConsensys),
+        new Gen_rawMulBy(width, space, "rawMSquare", "a"),
+        new Gen_rawMulBy(width, space, "rawToMontgomery", "R2"),
         new Gen_rawMul1(width, space, "rawMMul1", true, canOptimizeConsensys),
         new Gen_rawMul1(width, space, "rawFromMontgomery", false, canOptimizeConsensys),
         new Gen_rawIsZero(width, space),

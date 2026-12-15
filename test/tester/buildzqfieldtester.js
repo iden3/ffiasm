@@ -54,7 +54,7 @@ async function buildTester(prime, mode) {
         sources = ["tester.cpp", "fr.cpp", "fr.o"];
     } else if (process.arch == "arm64") {
         flags = " -DUSE_ASM -DARCH_ARM64";
-        sources = ["tester.cpp", "fr.cpp", "fr_generic.cpp", "fr_raw_generic.cpp", "fr_raw_arm64.s"];
+        sources = ["tester.cpp", "fr.cpp", "fr_generic.cpp", "fr_raw_arm64.s"];
     } else throw("Unsupported architecture");
 
     // Homebrew on Apple Silicon installs gmp out of the default search paths
