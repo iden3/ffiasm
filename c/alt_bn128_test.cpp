@@ -515,6 +515,13 @@ void checkShortScalars(MultiExp multiExp) {
     delete[] bases;
 }
 
+TEST(altBn128, multiExpShortScalars) {
+    checkShortScalars([](G1Point &r, G1PointAffine *bases, uint8_t *scalars,
+                         unsigned int scalarSize, unsigned int n) {
+        G1.multiMulByScalar(r, bases, scalars, scalarSize, n);
+    });
+}
+
 TEST(altBn128, multiExpShortScalarsMSM) {
     checkShortScalars([](G1Point &r, G1PointAffine *bases, uint8_t *scalars,
                          unsigned int scalarSize, unsigned int n) {

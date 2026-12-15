@@ -27,10 +27,17 @@ uint64_t ParallelMultiexp<Curve>::getChunk(uint64_t scalarIdx, uint64_t chunkIdx
     uint64_t bitStart = chunkIdx*bitsPerChunk;
     uint64_t byteStart = bitStart/8;
     uint64_t efectiveBitsPerChunk = bitsPerChunk;
-    if (byteStart > scalarSize-8) byteStart = scalarSize - 8;
+    uint64_t v = 0;
     if (bitStart + bitsPerChunk > scalarSize*8) efectiveBitsPerChunk = scalarSize*8 - bitStart;
+    if (scalarSize >= 8) {
+        if (byteStart > scalarSize-8) byteStart = scalarSize - 8;
+        memcpy(&v, scalars + scalarIdx*scalarSize + byteStart, 8);
+    } else {
+        // A scalar shorter than a word: load only its own bytes.
+        byteStart = 0;
+        memcpy(&v, scalars + scalarIdx*scalarSize, scalarSize);
+    }
     uint64_t shift = bitStart - byteStart*8;
-    uint64_t v = *(uint64_t *)(scalars + scalarIdx*scalarSize + byteStart);
     v = v >> shift;
     v = v & ( (1 << efectiveBitsPerChunk) - 1);
     return uint64_t(v);
