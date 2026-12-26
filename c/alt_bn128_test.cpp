@@ -29,6 +29,26 @@ TEST(altBn128, f2_simpleMul) {
     ASSERT_TRUE(F2.eq(e3, e33));
 }
 
+TEST(altBn128, fr_str2elementBase) {
+    // base defaults to 10; any base mpz_set_str() accepts can be passed.
+    ::FrElement e;
+
+    Fr_str2element(&e, "255");
+    EXPECT_EQ(Fr_toInt(&e), 255);
+    Fr_str2element(&e, "255", 10);
+    EXPECT_EQ(Fr_toInt(&e), 255);
+    Fr_str2element(&e, "ff", 16);
+    EXPECT_EQ(Fr_toInt(&e), 255);
+    Fr_str2element(&e, "377", 8);
+    EXPECT_EQ(Fr_toInt(&e), 255);
+    Fr_str2element(&e, "11111111", 2);
+    EXPECT_EQ(Fr_toInt(&e), 255);
+
+    // The value is reduced modulo r: r + 5.
+    Fr_str2element(&e, "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000006", 16);
+    EXPECT_EQ(Fr_toInt(&e), 5);
+}
+
 TEST(altBn128, f2_squareMatchesMul) {
     // BN254's F2 has the non-residue -1, which square() handles on its own
     // path. Every other non-residue takes the general path; check it too.
