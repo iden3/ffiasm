@@ -66,8 +66,8 @@ template <typename Curve>
 void ParallelMultiexp<Curve>::processChunk(uint64_t idChunk, uint64_t nX, uint64_t size[]) {
     #pragma omp parallel for
     for(uint64_t i=0; i<n; i++) {
-        uint mod = i % nX;
-        uint len = size[mod] - 1;
+        unsigned int mod = i % nX;
+        unsigned int len = size[mod] - 1;
         if (i < 0 || i > len * nX + mod) continue;
         if (g.isZero(bases[i])) continue;
 #ifdef _OPENMP
@@ -123,14 +123,14 @@ void ParallelMultiexp<Curve>::reduce(typename Curve::Point &res, uint64_t nBits)
             g.copy(accs[ndiv2 + i].p, g.zero());
         }
     }
-    for (u_int32_t i=0; i<nThreads; i++) {
+    for (uint32_t i=0; i<nThreads; i++) {
         g.add(accs[ndiv2].p, accs[ndiv2].p, sall[i].p);
     }
 
     typename Curve::Point p1;
     reduce(p1, nBits-1);
 
-    for (u_int32_t i=0; i<nBits-1; i++) g.dbl(accs[ndiv2].p, accs[ndiv2].p);
+    for (uint32_t i=0; i<nBits-1; i++) g.dbl(accs[ndiv2].p, accs[ndiv2].p);
     g.add(res, p1, accs[ndiv2].p);
     g.copy(accs[ndiv2].p, g.zero());
     delete[] sall;

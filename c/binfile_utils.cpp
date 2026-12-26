@@ -33,19 +33,19 @@ namespace BinFileUtils
             throw new std::invalid_argument("Invalid version. It should be <=" + std::to_string(maxVersion) + " and it us " + std::to_string(version));
         }
 
-        u_int32_t nSections = readU32LE();
+        uint32_t nSections = readU32LE();
 
-        for (u_int32_t i = 0; i < nSections; i++)
+        for (uint32_t i = 0; i < nSections; i++)
         {
-            u_int32_t sType = readU32LE();
-            u_int64_t sSize = readU64LE();
+            uint32_t sType = readU32LE();
+            uint64_t sSize = readU64LE();
 
             if (sections.find(sType) == sections.end())
             {
                 sections.insert(std::make_pair(sType, std::vector<Section>()));
             }
 
-            sections[sType].push_back(Section((void *)((u_int64_t)addr + pos), sSize));
+            sections[sType].push_back(Section((void *)((uint64_t)addr + pos), sSize));
 
             pos += sSize;
         }
@@ -92,19 +92,19 @@ namespace BinFileUtils
             throw new std::invalid_argument("Invalid version. It should be <=" + std::to_string(maxVersion) + " and it us " + std::to_string(version));
         }
 
-        u_int32_t nSections = readU32LE();
+        uint32_t nSections = readU32LE();
 
-        for (u_int32_t i = 0; i < nSections; i++)
+        for (uint32_t i = 0; i < nSections; i++)
         {
-            u_int32_t sType = readU32LE();
-            u_int64_t sSize = readU64LE();
+            uint32_t sType = readU32LE();
+            uint64_t sSize = readU64LE();
 
             if (sections.find(sType) == sections.end())
             {
                 sections.insert(std::make_pair(sType, std::vector<Section>()));
             }
 
-            sections[sType].push_back(Section((void *)((u_int64_t)addr + pos), sSize));
+            sections[sType].push_back(Section((void *)((uint64_t)addr + pos), sSize));
 
             pos += sSize;
         }
@@ -118,7 +118,7 @@ namespace BinFileUtils
         free(addr);
     }
 
-    void BinFile::startReadSection(u_int32_t sectionId, u_int32_t sectionPos)
+    void BinFile::startReadSection(uint32_t sectionId, uint32_t sectionPos)
     {
 
         if (sections.find(sectionId) == sections.end())
@@ -136,7 +136,7 @@ namespace BinFileUtils
             throw new std::range_error("Already reading a section");
         }
 
-        pos = (u_int64_t)(sections[sectionId][sectionPos].start) - (u_int64_t)addr;
+        pos = (uint64_t)(sections[sectionId][sectionPos].start) - (uint64_t)addr;
 
         readingSection = &sections[sectionId][sectionPos];
     }
@@ -145,7 +145,7 @@ namespace BinFileUtils
     {
         if (check)
         {
-            if ((u_int64_t)addr + pos - (u_int64_t)(readingSection->start) != readingSection->size)
+            if ((uint64_t)addr + pos - (uint64_t)(readingSection->start) != readingSection->size)
             {
                 throw new std::range_error("Invalid section size");
             }
@@ -153,7 +153,7 @@ namespace BinFileUtils
         readingSection = NULL;
     }
 
-    void *BinFile::getSectionData(u_int32_t sectionId, u_int32_t sectionPos)
+    void *BinFile::getSectionData(uint32_t sectionId, uint32_t sectionPos)
     {
 
         if (sections.find(sectionId) == sections.end())
@@ -169,7 +169,7 @@ namespace BinFileUtils
         return sections[sectionId][sectionPos].start;
     }
 
-    u_int64_t BinFile::getSectionSize(u_int32_t sectionId, u_int32_t sectionPos)
+    uint64_t BinFile::getSectionSize(uint32_t sectionId, uint32_t sectionPos)
     {
 
         if (sections.find(sectionId) == sections.end())
@@ -185,23 +185,23 @@ namespace BinFileUtils
         return sections[sectionId][sectionPos].size;
     }
 
-    u_int32_t BinFile::readU32LE()
+    uint32_t BinFile::readU32LE()
     {
-        u_int32_t res = *((u_int32_t *)((u_int64_t)addr + pos));
+        uint32_t res = *((uint32_t *)((uint64_t)addr + pos));
         pos += 4;
         return res;
     }
 
-    u_int64_t BinFile::readU64LE()
+    uint64_t BinFile::readU64LE()
     {
-        u_int64_t res = *((u_int64_t *)((u_int64_t)addr + pos));
+        uint64_t res = *((uint64_t *)((uint64_t)addr + pos));
         pos += 8;
         return res;
     }
 
-    void *BinFile::read(u_int64_t len)
+    void *BinFile::read(uint64_t len)
     {
-        void *res = (void *)((u_int64_t)addr + pos);
+        void *res = (void *)((uint64_t)addr + pos);
         pos += len;
         return res;
     }
