@@ -7,7 +7,9 @@
     .global <%=name%>_rawSubSL
     .global <%=name%>_rawSubLS
     .global <%=name%>_rawMMul
+    .global <%=name%>_rawMSquare
     .global <%=name%>_rawMMul1
+    .global <%=name%>_rawToMontgomery
     .global <%=name%>_rawFromMontgomery
     .global <%=name%>_rawCopy
     .global <%=name%>_rawSwap
@@ -31,7 +33,9 @@
     .global _<%=name%>_rawSubSL
     .global _<%=name%>_rawSubLS
     .global _<%=name%>_rawMMul
+    .global _<%=name%>_rawMSquare
     .global _<%=name%>_rawMMul1
+    .global _<%=name%>_rawToMontgomery
     .global _<%=name%>_rawFromMontgomery
     .global _<%=name%>_rawCopy
     .global _<%=name%>_rawSwap
@@ -53,5 +57,6 @@
 
     .align 8
 <%=name%>_rawq:    .quad <%= constantElement(q) %>
+<%=name%>_rawR2:   .quad <%= constantElement(bigInt.one.shiftLeft(n64*64*2).mod(q)) %>
 <%=name%>_np:      .quad 0x<%= (bigInt.one.shiftLeft(64)).minus(q.modInv(bigInt.one.shiftLeft(64))).toString(16) %>
 <%=name%>_lboMask: .quad 0x<%= bigInt("10000000000000000",16).shiftRight(n64*64 - q.bitLength()).minus(bigInt.one).toString(16) %>
