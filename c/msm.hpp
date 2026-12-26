@@ -2,6 +2,7 @@
 #define MSM_HPP
 
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -150,12 +151,20 @@ private:
 
         uint64_t byteStart = bitStart/8;
         uint64_t efectiveBitsPerChunk = bitsPerChunk;
+        uint64_t v = 0;
 
-        if (byteStart > scalarSize-8) byteStart = scalarSize - 8;
         if (bitStart + bitsPerChunk > scalarSize*8) efectiveBitsPerChunk = scalarSize*8 - bitStart;
 
+        if (scalarSize >= 8) {
+            if (byteStart > scalarSize-8) byteStart = scalarSize - 8;
+            std::memcpy(&v, scalars + scalarIdx*scalarSize + byteStart, 8);
+        } else {
+            // A scalar shorter than a word: load only its own bytes.
+            byteStart = 0;
+            std::memcpy(&v, scalars + scalarIdx*scalarSize, scalarSize);
+        }
+
         uint64_t shift = bitStart - byteStart*8;
-        uint64_t v = *(uint64_t *)(scalars + scalarIdx*scalarSize + byteStart);
 
         v = v >> shift;
         v = v & ( ((uint64_t)1 << efectiveBitsPerChunk) - 1);

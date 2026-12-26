@@ -1,5 +1,6 @@
 #include <gmp.h>
 #include <iostream>
+#include <random>
 
 #include "gtest/gtest.h"
 #include "alt_bn128.hpp"
@@ -26,6 +27,30 @@ TEST(altBn128, f2_simpleMul) {
     // std::cout << F2.toString(e3) << std::endl;
 
     ASSERT_TRUE(F2.eq(e3, e33));
+}
+
+TEST(altBn128, f2_squareMatchesMul) {
+    // BN254's F2 has the non-residue -1, which square() handles on its own
+    // path. Every other non-residue takes the general path; check it too.
+    const char *nrs[] = {"-1", "5", "-5", "3", "1", "0"};
+    const char *elements[] = {
+        "(0,0)", "(1,0)", "(0,1)", "(2,3)",
+        "(1626275109576878988287730541908027724405348106427831594181487487855202143055,"
+        "18706364085805828895917702468512381358405767972162700276238017959231481018884)",
+        "(21888242871839275222246405745257275088696311157297823662689037894645226208582,"
+        "17245156998235704504461341147511350131061011207199931581281143511105381019978)"
+    };
+
+    for (const char *nr : nrs) {
+        F2Field<RawFq> F2nr(nr);
+        for (const char *e : elements) {
+            F2Element a, s, m;
+            F2nr.fromString(a, e);
+            F2nr.square(s, a);
+            F2nr.mul(m, a, a);
+            ASSERT_TRUE(F2nr.eq(s, m)) << "nr " << nr << ", a = " << e;
+        }
+    }
 }
 
 TEST(altBn128, f6_mulDiv) {
@@ -467,6 +492,65 @@ TEST(altBn128, multiExp8MSM) {
 
     delete[] bases;
     delete[] scalars;
+}
+
+// Scalars narrower than a word: compare a multiexp with the naive sum for
+// every width below 8 bytes, including all-0xFF scalars, whose signed digits
+// carry out of the top window. Each scalar buffer is exactly n*scalarSize
+// bytes, so a read past the last scalar shows up under a sanitizer; n is odd
+// so that the last scalar starts in a partly addressable 8-byte granule, as
+// AddressSanitizer does not see an unaligned read that starts in a full one.
+template <typename MultiExp>
+void checkShortScalars(MultiExp multiExp) {
+    const uint64_t n = 1001;
+    std::mt19937_64 rng(1);
+
+    G1PointAffine *bases = new G1PointAffine[n];
+    for (uint64_t i = 0; i < n; i++) {
+        uint64_t k = rng() | 1;
+        G1Point p;
+        G1.mulByScalar(p, G1.oneAffine(), (uint8_t *)&k, sizeof(k));
+        G1.copy(bases[i], p);
+    }
+
+    for (unsigned int scalarSize = 1; scalarSize < 8; scalarSize++) {
+        for (int allOnes = 0; allOnes < 2; allOnes++) {
+            uint8_t *scalars = new uint8_t[n*scalarSize];
+            for (uint64_t i = 0; i < n*scalarSize; i++) {
+                scalars[i] = allOnes ? 0xFF : (uint8_t)rng();
+            }
+
+            G1Point ref = G1.zero();
+            for (uint64_t i = 0; i < n; i++) {
+                G1Point t;
+                G1.mulByScalar(t, bases[i], scalars + i*scalarSize, scalarSize);
+                G1.add(ref, ref, t);
+            }
+
+            G1Point r;
+            multiExp(r, bases, scalars, scalarSize, n);
+
+            ASSERT_TRUE(G1.eq(r, ref)) << "scalarSize " << scalarSize
+                                       << (allOnes ? ", all 0xFF" : ", random");
+            delete[] scalars;
+        }
+    }
+
+    delete[] bases;
+}
+
+TEST(altBn128, multiExpShortScalars) {
+    checkShortScalars([](G1Point &r, G1PointAffine *bases, uint8_t *scalars,
+                         unsigned int scalarSize, unsigned int n) {
+        G1.multiMulByScalar(r, bases, scalars, scalarSize, n);
+    });
+}
+
+TEST(altBn128, multiExpShortScalarsMSM) {
+    checkShortScalars([](G1Point &r, G1PointAffine *bases, uint8_t *scalars,
+                         unsigned int scalarSize, unsigned int n) {
+        G1.multiMulByScalarMSM(r, bases, scalars, scalarSize, n);
+    });
 }
 
 TEST(altBn128, fft) {
