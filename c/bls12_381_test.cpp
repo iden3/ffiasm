@@ -45,6 +45,22 @@ std::vector<uint8_t> randomScalars(int n, unsigned long seed) {
     return out;
 }
 
+TEST(bls12_381, fr_str2elementBase) {
+    // base defaults to 10; any base mpz_set_str() accepts can be passed.
+    Bls12381FrElement e;
+
+    Bls12381Fr_str2element(&e, "255");
+    EXPECT_EQ(Bls12381Fr_toInt(&e), 255);
+    Bls12381Fr_str2element(&e, "ff", 16);
+    EXPECT_EQ(Bls12381Fr_toInt(&e), 255);
+    Bls12381Fr_str2element(&e, "11111111", 2);
+    EXPECT_EQ(Bls12381Fr_toInt(&e), 255);
+
+    // The value is reduced modulo r: r + 5.
+    Bls12381Fr_str2element(&e, "73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000006", 16);
+    EXPECT_EQ(Bls12381Fr_toInt(&e), 5);
+}
+
 TEST(bls12_381, g1_coefficientsAreBls12381) {
     // G1: y^2 = x^3 + 4
     F1Element zero, four;

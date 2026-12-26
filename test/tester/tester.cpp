@@ -61,7 +61,7 @@ void fillMap() {
     addFunction("shr", (FuncAny)Fr_shr, 2);
 }
 
-u_int64_t readInt(std::string &s) {
+uint64_t readInt(std::string &s) {
     if (s.rfind("0x", 0) == 0) {
         return std::stoull(s.substr(2), 0, 16);
     } else {
@@ -70,14 +70,14 @@ u_int64_t readInt(std::string &s) {
 }
 
 void pushNumber(std::vector<std::string> &v) {
-    u_int64_t a;
+    uint64_t a;
     if ((v.size()<1) || (v.size() > (Fr_N64+1))) {
         printf("Invalid Size: %d  -  %d \n", v.size(), Fr_N64);
         throw std::runtime_error("Invalid number of parameters for number");
     }
     FrElement e;
     a = readInt(v[0]);
-    *(u_int64_t *)(&e) = a;
+    *(uint64_t *)(&e) = a;
     for (int i=0; i<Fr_N64; i++) {
         if (i+1 < v.size()) {
             a = readInt(v[i+1]);
