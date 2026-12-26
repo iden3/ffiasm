@@ -102,7 +102,9 @@ void MSM<Curve, BaseField>::prepare(typename Curve::PointAffine *_bases,
         p.scalars = _scalars;
         p.scalarSize = _scalarSize;
         p.n = _n;
-        p.nBits = _scalarSize*8;
+        // Two more bits, as for every other partition: the signed-digit
+        // recoding carries out of the top window.
+        p.nBits = _scalarSize*8 + 2;
         preparePartition(p, nThreads);
         return;
     }
